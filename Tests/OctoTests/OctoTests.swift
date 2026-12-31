@@ -285,6 +285,44 @@ final class BarTests: XCTestCase {
     }
 }
 
+final class PanelTests: XCTestCase {
+    private func makePanel() -> PanelController {
+        _ = NSApplication.shared
+        return PanelController(monitor: Monitor(), state: PanelState(selected: .cpu))
+    }
+
+    func testAnyItemClosesAnOpenPanel() {
+        let panel = makePanel()
+        panel.toggle(.cpu, from: nil)
+        XCTAssertTrue(panel.isOpen)
+        panel.toggle(.memory, from: nil)
+        XCTAssertFalse(panel.isOpen)
+    }
+
+    /// En la barra de menús, el mismo clic llega primero como clic fuera y después como clic en el icono.
+    func testTheClickThatClosesDoesNotReopen() {
+        let panel = makePanel()
+        panel.toggle(.cpu, from: nil)
+        panel.dismiss()
+        panel.toggle(.cpu, from: nil)
+        XCTAssertFalse(panel.isOpen)
+        // El siguiente clic ya es otro.
+        panel.toggle(.cpu, from: nil)
+        XCTAssertTrue(panel.isOpen)
+        panel.close()
+    }
+
+    func testOpensAgainAfterClickingElsewhere() {
+        let panel = makePanel()
+        panel.toggle(.cpu, from: nil)
+        panel.dismiss()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.35))
+        panel.toggle(.cpu, from: nil)
+        XCTAssertTrue(panel.isOpen)
+        panel.close()
+    }
+}
+
 final class OctopusTests: XCTestCase {
     func testSuckersFollowTheLevel() {
         var pose = OctopusPose()

@@ -24,7 +24,7 @@ Está escrita en Swift con AppKit, SwiftUI y Metal, sin dependencias externas. N
 - Añade las que quieras y elige cómo se ve cada una: valor con etiqueta, número, gráfica, barra, anillo, núcleos o subida y bajada.
 - Ordénalas arrastrando sobre una réplica de tu barra, con los datos de verdad.
 - Cuatro combinaciones para empezar y tres formas de usar el color. Por defecto solo se colorea lo que pide atención.
-- Pulsa cualquier medida y el panel se abre por ese brazo.
+- Pulsa cualquier medida y el panel se abre por ese brazo; vuelve a pulsar y se cierra.
 
 <p align="center">
   <img src="docs/barra.png" width="526" alt="Combinaciones de la barra de menús, en calma y con carga">

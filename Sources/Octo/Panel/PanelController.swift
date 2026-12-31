@@ -10,6 +10,8 @@ final class PanelController: NSObject, NSWindowDelegate {
     private var panel: NSPanel?
     private var watchers: [Any] = []
     private var isClosing = false
+    /// Cuándo se cerró por pulsar fuera (en segundos desde el arranque del Mac).
+    private var dismissedAt = -Double.infinity
 
     /// Para medir sin que un clic en otra ventana cierre el panel.
     var isPinned = false
@@ -21,12 +23,13 @@ final class PanelController: NSObject, NSWindowDelegate {
         self.state = state
     }
 
-    /// Abre, cierra o cambia de brazo según lo que ya hubiera.
+    /// Abre por la medida pulsada o, si ya estaba abierto, cierra.
     func toggle(_ metric: Metric?, from button: NSStatusBarButton?) {
-        if isOpen {
-            if let metric, metric != state.selected { state.select(metric) } else { close() }
-            return
-        }
+        if isOpen { return close() }
+        // La barra de menús es de otro proceso: pulsar el icono cuenta antes como pulsar fuera, y ese mismo clic no debe reabrirlo.
+        let sinceDismissal = ProcessInfo.processInfo.systemUptime - dismissedAt
+        dismissedAt = -.infinity
+        if sinceDismissal < 0.3 { return }
         if let metric, monitor.reading.isAvailable(metric) { state.selected = metric }
         open(from: button)
     }
@@ -93,10 +96,17 @@ final class PanelController: NSObject, NSWindowDelegate {
         }
     }
 
-    func windowDidResignKey(_ notification: Notification) { if !isPinned { close() } }
+    /// Cierra porque se ha pulsado en otro sitio.
+    func dismiss() {
+        guard isOpen, !isPinned else { return }
+        dismissedAt = ProcessInfo.processInfo.systemUptime
+        close()
+    }
+
+    func windowDidResignKey(_ notification: Notification) { dismiss() }
 
     private func watch() {
-        if let outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown], handler: { [weak self] _ in if self?.isPinned == false { self?.close() } }) {
+        if let outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown], handler: { [weak self] _ in self?.dismiss() }) {
             watchers.append(outside)
         }
         if let keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
